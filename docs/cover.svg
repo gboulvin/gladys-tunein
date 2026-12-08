@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#14d8cc"/>
+      <stop offset="1" stop-color="#0b2a4a"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- radio set -->
+  <rect x="250" y="130" width="300" height="190" rx="28" fill="#ffffff"/>
+  <rect x="285" y="165" width="150" height="120" rx="14" fill="#0b2a4a"/>
+  <circle cx="490" cy="195" r="22" fill="#14d8cc"/>
+  <circle cx="490" cy="260" r="22" fill="#0b2a4a"/>
+  <path d="M310 210h100M310 235h70M310 260h100" stroke="#14d8cc" stroke-width="8" stroke-linecap="round"/>
+  <!-- antenna and waves -->
+  <path d="M320 130 L420 50" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+  <circle cx="420" cy="50" r="12" fill="#ffffff"/>
+  <path d="M455 40a50 50 0 0 1 0 60M485 25a80 80 0 0 1 0 90" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+  <text x="400" y="440" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="110" font-weight="700" fill="#ffffff">TuneIn</text>
+  <text x="400" y="490" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="30" fill="#d9fffb">Radios for Gladys Assistant</text>
+</svg>
