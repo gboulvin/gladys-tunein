@@ -2,92 +2,79 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { createFakeGladys } from '@gladysassistant/integration-sdk/testing';
-import { DEVICE_BLUEPRINTS } from '../src/devices/index.js';
-import { MOTION_DETECTED_TRIGGER, motionSensor } from '../src/devices/motionSensor.js';
 import { SCENE_ACTIONS } from '../src/scenes.js';
+import { state } from '../src/devices/radio.js';
 import { normalizeConfig } from '../src/config.js';
+import { installFakeClient } from './helpers.js';
 
 const manifest = JSON.parse(
   await readFile(new URL('../gladys-assistant-integration.json', import.meta.url), 'utf8'),
 );
 const config = normalizeConfig();
+const outputKeys = (key) =>
+  manifest.scene_actions.find((a) => a.key === key).outputs.map((o) => o.key);
 
-const declarationOf = (list, key) => manifest[list].find((entry) => entry.key === key);
-const keysOf = (list) => (list ?? []).map((entry) => entry.key);
-const deviceIdOf = (gladys, key) =>
-  DEVICE_BLUEPRINTS.find((bp) => bp.key === key).deviceExternalId(gladys);
-
-// Let the async interval callback run to completion.
-const flush = () => new Promise((resolve) => setImmediate(resolve));
-
-test('the motion sensor fires one motion_detected event per detection, none on the clear', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+test('play_station accepts a station id and returns only declared outputs', async () => {
+  installFakeClient();
   const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'one detection, one event');
-    assert.equal(gladys.fake.sceneEvents[0].key, MOTION_DETECTED_TRIGGER);
-    assert.equal(gladys.fake.states.at(-1).state, 1, 'the state is still published');
-
-    t.mock.timers.tick(10_000);
-    await flush();
-    assert.equal(gladys.fake.states.at(-1).state, 0, 'the detection is cleared');
-    assert.equal(gladys.fake.sceneEvents.length, 1, 'the clear fires no event');
-  } finally {
-    stopPush();
-  }
+  const outputs = await SCENE_ACTIONS.play_station(gladys, { fields: { station: 'S1' }, config });
+  assert.deepEqual(outputs, {
+    playing: true,
+    station_id: 's1',
+    station_name: 'Radio One',
+    stream_url: 'https://stream.test/s1.mp3',
+  });
+  assert.deepEqual(Object.keys(outputs).sort(), outputKeys('play_station').sort());
 });
 
-test('motion_detected data only carries keys the trigger declares', async (t) => {
-  t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
+test('play_station searches a name, and reports an unknown one through its output', async () => {
+  const calls = installFakeClient();
   const gladys = createFakeGladys();
-  const stopPush = motionSensor.startPush(gladys, config);
-  try {
-    t.mock.timers.tick(60_000);
-    await flush();
-  } finally {
-    stopPush();
-  }
-  const [{ data }] = gladys.fake.sceneEvents;
-  const trigger = declarationOf('scene_triggers', MOTION_DETECTED_TRIGGER);
-  // The core keeps the `fields` keys (filters) and the `variables` keys
-  // (exposed to the scene): any other key would be silently dropped.
-  const declared = [...keysOf(trigger.fields), ...keysOf(trigger.variables)];
-  for (const [key, value] of Object.entries(data)) {
-    assert.ok(declared.includes(key), `data.${key} is not declared, the core would drop it`);
-    assert.ok(value === null || typeof value !== 'object', `data.${key} must be a primitive`);
-  }
-  // A `"source": "devices"` filter stores a device external_id.
-  assert.equal(data.device, deviceIdOf(gladys, 'motion-sensor'));
-  const targets = trigger.fields.find((field) => field.key === 'target').options;
-  assert.ok(
-    targets.some((option) => option.value === data.target),
-    `data.target "${data.target}" must be one of the filter options`,
+  const found = await SCENE_ACTIONS.play_station(gladys, { fields: { station: 'radio' }, config });
+  assert.equal(found.station_id, 's1');
+  assert.ok(calls.some(([name, arg]) => name === 'search' && arg === 'radio'));
+  // Not a failure: the scene author gates the next actions on `playing`.
+  const missing = await SCENE_ACTIONS.play_station(gladys, {
+    fields: { station: 'nothing' },
+    config,
+  });
+  assert.equal(missing.playing, false);
+  assert.deepEqual(Object.keys(missing).sort(), outputKeys('play_station').sort());
+});
+
+test('play_station fails when TuneIn has no stream, and fires no scene event', async () => {
+  installFakeClient({ failTune: true });
+  const gladys = createFakeGladys();
+  await assert.rejects(
+    SCENE_ACTIONS.play_station(gladys, { fields: { station: 's1' }, config }),
+    /offline/,
   );
+  assert.equal(gladys.fake.sceneEvents.length, 0);
 });
 
-test('identify_device signals the chosen device and returns the declared outputs', async () => {
+test('stop_playback tells whether a station was selected', async () => {
+  installFakeClient();
   const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'light') },
-    config,
+  assert.deepEqual(await SCENE_ACTIONS.stop_playback(gladys, { fields: {}, config }), {
+    stopped: false,
   });
-  assert.deepEqual(outputs, { signalled: true });
-  const declared = keysOf(declarationOf('scene_actions', 'identify_device').outputs);
-  for (const key of Object.keys(outputs)) {
-    assert.ok(declared.includes(key), `output "${key}" is not declared, the core would drop it`);
+  await SCENE_ACTIONS.play_station(gladys, { fields: { station: 's1' }, config });
+  assert.deepEqual(await SCENE_ACTIONS.stop_playback(gladys, { fields: {}, config }), {
+    stopped: true,
+  });
+  assert.equal(state.current, null);
+});
+
+test('station_unavailable data only carries declared keys', async () => {
+  const { radio } = await import('../src/devices/radio.js');
+  installFakeClient({ failTune: true });
+  const gladys = createFakeGladys();
+  state.current = { id: 's1', title: 'Radio One' };
+  await radio.onPoll(gladys);
+  const trigger = manifest.scene_triggers.find((t) => t.key === 'station_unavailable');
+  const declared = [...trigger.fields, ...trigger.variables].map((f) => f.key);
+  for (const [key, value] of Object.entries(gladys.fake.sceneEvents[0].data)) {
+    assert.ok(declared.includes(key), `data.${key} is not declared`);
+    assert.equal(typeof value, 'string');
   }
-});
-
-test('identify_device reports a device that cannot signal itself through its output', async () => {
-  // Not a failure: a scene action is never a condition, the scene author
-  // gates the following actions on the output instead.
-  const gladys = createFakeGladys();
-  const outputs = await SCENE_ACTIONS.identify_device(gladys, {
-    fields: { device: deviceIdOf(gladys, 'weather-station') },
-    config,
-  });
-  assert.deepEqual(outputs, { signalled: false });
 });

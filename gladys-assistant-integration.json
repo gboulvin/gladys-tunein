@@ -3,177 +3,261 @@
   "type": "device",
   "name": "TuneIn",
   "description": {
-    "en": "Radios TuneIn",
-    "fr": "Intégration TuneIn pour Gladys Assistant.",
-    "de": "TuneIn-Integration für Gladys Assistant.",
-    "es": "Integración de TuneIn para Gladys Assistant."
+    "en": "Browse TuneIn radio stations and get their streams",
+    "fr": "Parcourez les radios TuneIn et récupérez leurs flux",
+    "de": "TuneIn-Radiosender durchsuchen und Streams abrufen",
+    "es": "Explora emisoras de TuneIn y obtén sus flujos de audio"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-tunein:1.0.0",
-  "gladys_version": ">=5.1.0",
+  "gladys_version": ">=5.3.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-tunein/main/cover.png",
   "categories": ["multimedia"],
-  "transports": ["local", "cloud"],
+  "transports": ["cloud"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "TuneIn needs no account: the catalog is public. Optionally list your favorite stations by their TuneIn id (for example s24896), separated by commas.",
+        "fr": "TuneIn ne demande aucun compte : le catalogue est public. Indiquez si vous le souhaitez vos stations favorites par leur identifiant TuneIn (par exemple s24896), séparés par des virgules.",
+        "de": "TuneIn braucht kein Konto: Der Katalog ist öffentlich. Geben Sie optional Ihre Lieblingssender mit ihrer TuneIn-ID (z. B. s24896) an, durch Kommas getrennt.",
+        "es": "TuneIn no requiere cuenta: el catálogo es público. Si lo desea, indique sus emisoras favoritas por su identificador de TuneIn (por ejemplo s24896), separados por comas."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://tunein.com",
+          "label": {
+            "en": "TuneIn website",
+            "fr": "Site de TuneIn",
+            "de": "TuneIn-Website",
+            "es": "Sitio de TuneIn"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "favorites",
+      "type": "string",
+      "label": {
+        "en": "Favorite stations",
+        "fr": "Stations favorites",
+        "de": "Lieblingssender",
+        "es": "Emisoras favoritas"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
-    },
-    {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
       "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+        "en": "TuneIn station ids separated by commas. The id is the sNNNN part of the station page address.",
+        "fr": "Identifiants TuneIn des stations, séparés par des virgules. L'identifiant est la partie sNNNN de l'adresse de la page de la station.",
+        "de": "TuneIn-Sender-IDs, durch Kommas getrennt. Die ID ist der Teil sNNNN in der Adresse der Senderseite.",
+        "es": "Identificadores de emisoras de TuneIn separados por comas. El identificador es la parte sNNNN de la dirección de la página de la emisora."
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
-    },
-    {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "placeholder": {
+        "en": "e.g. s24896, s2398",
+        "fr": "ex. s24896, s2398",
+        "de": "z. B. s24896, s2398",
+        "es": "p. ej. s24896, s2398"
       },
       "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "default": ""
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
-      "timeout_seconds": 30
-    },
-    {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "test_connection",
+      "label": {
+        "en": "Test the TuneIn connection",
+        "fr": "Tester la connexion TuneIn",
+        "de": "TuneIn-Verbindung testen",
+        "es": "Probar la conexión con TuneIn"
+      },
+      "timeout_seconds": 15
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "station_unavailable",
+      "label": {
+        "en": "Station unavailable",
+        "fr": "Station indisponible",
+        "de": "Sender nicht verfügbar",
+        "es": "Emisora no disponible"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "The selected station no longer answers on TuneIn.",
+        "fr": "La station sélectionnée ne répond plus sur TuneIn.",
+        "de": "Der ausgewählte Sender antwortet bei TuneIn nicht mehr.",
+        "es": "La emisora seleccionada ya no responde en TuneIn."
       },
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
-        },
-        {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
-          "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
-          ]
+          "key": "station_id",
+          "type": "string",
+          "label": {
+            "en": "Station id",
+            "fr": "Identifiant de la station",
+            "de": "Sender-ID",
+            "es": "Identificador de la emisora"
+          }
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "station_id",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Station id",
+            "fr": "Identifiant de la station",
+            "de": "Sender-ID",
+            "es": "Identificador de la emisora"
+          }
+        },
+        {
+          "key": "station_name",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Sendername",
+            "es": "Nombre de la emisora"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
+      "key": "play_station",
+      "label": {
+        "en": "Select a radio station",
+        "fr": "Choisir une radio",
+        "de": "Radiosender auswählen",
+        "es": "Elegir una emisora"
+      },
       "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+        "en": "Select a TuneIn station and return its stream address.",
+        "fr": "Sélectionne une station TuneIn et renvoie l'adresse de son flux.",
+        "de": "Wählt einen TuneIn-Sender und liefert die Adresse seines Streams.",
+        "es": "Selecciona una emisora de TuneIn y devuelve la dirección de su flujo."
       },
       "timeout_seconds": 15,
       "fields": [
         {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "key": "station",
+          "type": "string",
+          "label": {
+            "en": "Station",
+            "fr": "Station",
+            "de": "Sender",
+            "es": "Emisora"
+          },
+          "description": {
+            "en": "A TuneIn station id (s24896) or a name to search for.",
+            "fr": "Un identifiant de station TuneIn (s24896) ou un nom à rechercher.",
+            "de": "Eine TuneIn-Sender-ID (s24896) oder ein Suchbegriff.",
+            "es": "Un identificador de emisora de TuneIn (s24896) o un nombre para buscar."
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "playing",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Station found",
+            "fr": "Station trouvée",
+            "de": "Sender gefunden",
+            "es": "Emisora encontrada"
+          }
+        },
+        {
+          "key": "station_id",
+          "type": "string",
+          "label": {
+            "en": "Station id",
+            "fr": "Identifiant de la station",
+            "de": "Sender-ID",
+            "es": "Identificador de la emisora"
+          }
+        },
+        {
+          "key": "station_name",
+          "type": "string",
+          "label": {
+            "en": "Station name",
+            "fr": "Nom de la station",
+            "de": "Sendername",
+            "es": "Nombre de la emisora"
+          }
+        },
+        {
+          "key": "stream_url",
+          "type": "string",
+          "label": {
+            "en": "Stream address",
+            "fr": "Adresse du flux",
+            "de": "Stream-Adresse",
+            "es": "Dirección del flujo"
+          }
+        }
+      ]
+    },
+    {
+      "key": "stop_playback",
+      "label": {
+        "en": "Deselect the station",
+        "fr": "Désélectionner la station",
+        "de": "Senderauswahl aufheben",
+        "es": "Deseleccionar la emisora"
+      },
+      "description": {
+        "en": "Clear the station selected on the TuneIn player.",
+        "fr": "Efface la station sélectionnée sur le lecteur TuneIn.",
+        "de": "Entfernt den im TuneIn-Player gewählten Sender.",
+        "es": "Borra la emisora seleccionada en el reproductor TuneIn."
+      },
+      "timeout_seconds": 15,
+      "outputs": [
+        {
+          "key": "stopped",
+          "type": "boolean",
+          "label": {
+            "en": "Station was selected",
+            "fr": "Une station était sélectionnée",
+            "de": "Sender war gewählt",
+            "es": "Había una emisora seleccionada"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "now_playing",
+      "label": {
+        "en": "TuneIn radio",
+        "fr": "Radio TuneIn",
+        "de": "TuneIn-Radio",
+        "es": "Radio TuneIn"
       },
-      "icon": "activity",
+      "description": {
+        "en": "Selected station and shortcuts to your favorites.",
+        "fr": "Station sélectionnée et raccourcis vers vos favorites.",
+        "de": "Gewählter Sender und Kurzbefehle zu Ihren Favoriten.",
+        "es": "Emisora seleccionada y accesos directos a sus favoritas."
+      },
+      "icon": "radio",
       "action_timeout_seconds": 15
     }
-  ]
+  ],
+  "music": {
+    "browse": true,
+    "search": true
+  }
 }

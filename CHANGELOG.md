@@ -12,6 +12,17 @@ the notes of the version's GitHub Release.
 
 ### Added
 
-- First version of the TuneIn integration, created from the Gladys JavaScript template.
+- First version of the TuneIn integration (cloud, no account): a TuneIn music player device with browsable and searchable catalog, favorite stations, and the selected station published as now playing.
+- Scene trigger "Station unavailable", scene actions "Select a radio station" (returns the stream address) and "Deselect the station", and the "TuneIn radio" dashboard widget.
+- Configuration button to test the TuneIn connection; documentation in English, French, German and Spanish.
+
+### Changed
+
+- Checked the SDK: `@gladysassistant/integration-sdk` is already at its latest version (0.16.1).
+- Minimum Gladys version raised to 5.3.0 (music players).
+
+### Removed
+
+- The demonstration devices, weather provider, scenes and widget of the template.
 
 [Unreleased]: https://github.com/gboulvin/gladys-tunein/commits/main
