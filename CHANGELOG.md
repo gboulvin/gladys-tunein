@@ -10,6 +10,8 @@ the notes of the version's GitHub Release.
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-08
+
 ### Added
 
 - First version of the TuneIn integration (cloud, no account): a TuneIn music player device with browsable and searchable catalog, favorite stations, and the selected station published as now playing.
@@ -25,4 +27,5 @@ the notes of the version's GitHub Release.
 
 - The demonstration devices, weather provider, scenes and widget of the template.
 
-[Unreleased]: https://github.com/gboulvin/gladys-tunein/commits/main
+[Unreleased]: https://github.com/gboulvin/gladys-tunein/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/gboulvin/gladys-tunein/releases/tag/v1.1.0
